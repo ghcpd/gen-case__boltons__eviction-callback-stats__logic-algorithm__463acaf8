@@ -1,0 +1,65 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: mahmoud/boltons
+- Local repo: /tmp/bugbash_gen-case__boltons__eviction-callback-stats__logic-algorithm__463acaf8_goldeneye_5adrkejz/repo  (read & edit files here)
+- Docker container: bugbash-2450b3d2  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Updating values in LRU/LRI cache seems broken after recent upgrade
+
+Hi there,
+
+I just upgraded boltons to the latest version and I'm seeing really strange behavior with the cache. When I store a value in the cache and then update it, the new value is sometimes there and sometimes not, depending on how I access the cache.
+
+Basically what happens is:
+
+```python
+from boltons.cacheutils import LRU
+
+cache = LRU()
+cache['my_key'] = 'original'
+cache['my_key'] = 'updated'
+
+print(cache['my_key'])  # prints 'updated' - looks fine
+print(dict(cache))       # prints {'my_key': 'original'} - WRONG!
+```
+
+So if I access the key directly it gives me the updated value, but if I convert the cache to a dict or iterate over it, I get the OLD value. This is causing a really confusing bug in my application where I use the cache as a drop-in replacement for a regular dict in some places. Some parts of my code see the updated values and others don't.
+
+I also noticed that `list(cache.values())` returns the old values too. It's like the cache has two different views of the data that disagree with each other.
+
+This was definitely working in the previous version. I'm using Python 3.10 on Ubuntu. I wonder if maybe something changed in how Python dicts work internally? Or maybe there's some threading issue where the internal state gets out of sync?
+
+This is a pretty serious issue for us since we rely on the cache behaving like a normal dict for serialization - we frequently do `json.dumps(dict(our_cache))` to snapshot the state, and now those snapshots have stale data in them.
+
+Thanks for looking into this!
+
+## Setup (if needed)
+```bash
+docker exec bugbash-2450b3d2 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__boltons__eviction-callback-stats__logic-algorithm__463acaf8_goldeneye_5adrkejz/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-2450b3d2 bash -c "cd /repo && python3 -m pytest tests/test_cacheutils.py::test_lru_dict_replacement[LRI] tests/test_cacheutils.py::test_lru_dict_replacement[LRU] -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__boltons__eviction-callback-stats__logic-algorithm__463acaf8_goldeneye_5adrkejz/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__boltons__eviction-callback-stats__logic-algorithm__463acaf8_goldeneye_5adrkejz/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-2450b3d2 bash -c "cd /repo && python3 -m pytest tests/test_cacheutils.py::test_lru_dict_replacement[LRI] tests/test_cacheutils.py::test_lru_dict_replacement[LRU] -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__boltons__eviction-callback-stats__logic-algorithm__463acaf8_goldeneye_5adrkejz/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
