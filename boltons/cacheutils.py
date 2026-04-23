@@ -239,6 +239,7 @@ class LRI(dict):
                 super().__setitem__(key, value)
             else:
                 link[VALUE] = value
+                super().__setitem__(key, value)
         return
 
     def __getitem__(self, key):
